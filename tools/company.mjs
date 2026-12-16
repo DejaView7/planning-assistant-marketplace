@@ -1,3 +1,4 @@
+import {claimKey, normalize, sourceContains} from './values.mjs';
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync, mkdirSync, realpathSync, existsSync, lstatSync } from 'node:fs';
 import { resolve, join, dirname, relative, isAbsolute, sep } from 'node:path';
@@ -45,6 +46,13 @@ function database(folder,id,write,fn) {
   } finally { db.close(); }
 }
 
+function matchesText(r,raw) {
+  if (!/\.(txt|md)$/iu.test(r.path)) return true;
+  const lines=raw.toString('utf8').normalize('NFC').split(/\r?\n/u);
+  const index=Number(/^L([1-9]\d*)$/u.exec(r.location)?.[1])-1;
+  return sourceContains(lines[index] ?? '',r.value);
+}
+
 // The manifest is a complete snapshot for one company. Validate every row before replacing it.
 export function register(folder,id,manifest) {
   const input=realpathSync(manifest);
@@ -63,16 +71,7 @@ export function register(folder,id,manifest) {
     const raw=readFileSync(r.path);
     check(raw.length>0,'빈 원문은 사용할 수 없습니다.');
     r.hash=digest(raw);
-    if (/\.(txt|md)$/iu.test(r.path)) {
-      const lines=raw.toString('utf8').normalize('NFC').split(/\r?\n/u);
-      const index=Number(/^L([1-9]\d*)$/u.exec(r.location)?.[1])-1;
-      const line=lines[index] ?? '';
-      const match=line.split(r.value);
-      const bounded=match.some((left,i)=>i<match.length-1
-        && !(/\d$/u.test(left) && /^\d/u.test(r.value))
-        && !(/\d$/u.test(r.value) && /^\d/u.test(match[i+1])));
-      check(bounded,'텍스트 원문 해당 줄에서 입력값을 찾지 못했습니다.');
-    }
+    check(matchesText(r,raw),'텍스트 원문 해당 줄에서 입력값을 찾지 못했습니다.');
     return JSON.stringify(r);
   });
   return database(folder,id,true,db=>{
@@ -101,20 +100,21 @@ export function lookup(folder,id,product,at,keyword='') {
       result.name=row.name;
       const r=JSON.parse(row.body);
       if (r.product!=='*' && r.product!==target) continue;
-      const k=r.key;
+      const k=claimKey(r.key);
       if(!groups.has(k)) groups.set(k,[]);
       groups.get(k).push(r);
     }
     for(const group of groups.values()) {
       // Resolve the entire claim before filtering by value, so a query cannot hide a contradiction.
-      if(!group.some(r=>[r.key,r.value].some(s=>s.toLowerCase().includes(term)))) continue;
+      if(!group.some(r=>[r.key,r.value].some(s=>s.toLowerCase().includes(term) || normalize(s)===normalize(term) || claimKey(s)===claimKey(term)))) continue;
       const active=group.filter(r=>r.status==='verified' && r.asOf<=at && (!r.until || at<=r.until));
-      const conflict=new Set(active.map(r=>r.value)).size>1;
+      const conflict=new Set(active.map(r=>normalize(r.value))).size>1;
       for(const {path,...r} of group) {
         if(!hashes.has(path)) {
-          try { hashes.set(path,digest(readFileSync(path))); } catch { hashes.set(path,null); }
+          try { const raw=readFileSync(path); hashes.set(path,{hash:digest(raw),raw}); } catch { hashes.set(path,null); }
         }
-        const reason=hashes.get(path)!==r.hash ? '원문 변경 또는 접근 불가'
+        const reason=hashes.get(path)?.hash!==r.hash ? '원문 변경 또는 접근 불가'
+          : !matchesText({...r,path},hashes.get(path).raw) ? '원문 수치 재확인'
           : r.asOf>at ? '기준일 이후' : r.until && r.until<at ? '만료'
           : r.status==='planned' ? '계획' : r.status!=='verified' ? '확인 필요'
           : conflict ? '근거 상충' : null;

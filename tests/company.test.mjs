@@ -74,3 +74,19 @@ test('숫자의 일부를 근거로 등록하지 않음',t=>{
  const {save,file}=setup(t);writeFileSync(file,'납품 110개');
  assert.throws(()=>save());
 });
+test('금액과 부호 일부만 일치하는 등록 거부',t=>{
+ const {save,file}=setup(t);
+ for(const [text,value] of [['1,200만원','200만원'],['-10%','10%'],['− 10%','10%'],['12.5%','5%'],['10%p','10%'],['10만원','10']]){
+   writeFileSync(file,text);
+   assert.throws(()=>save([{value}]),/원문/);
+   save([{value:text}]);
+ }
+});
+test('동일 금액과 납품 별칭의 상충을 원문을 유지하며 구분',t=>{
+ const {save,file,get}=setup(t);
+ writeFileSync(file,'1억원 / 10,000만원 / 10건 / 12건');
+ save([{key:'매출',value:'1억원'},{key:'매출',value:'10,000만원'},{key:'납품',value:'10건'},{key:'납품 건수',value:'12건'}]);
+ assert.deepEqual(get().evidence.map(r=>r.value),['1억원','10,000만원']);
+ assert.deepEqual(get().review.map(r=>r.reason),['근거 상충','근거 상충']);
+ assert.equal(get('a','제품 1','2026-12-16','100백만원').evidence.length,2);
+});
