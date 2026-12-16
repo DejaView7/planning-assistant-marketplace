@@ -1,0 +1,9 @@
+{
+  "id": "haesol",
+  "name": "해솔기획(가상)",
+  "records": [
+    {"product":"온길 1.0","key":"기능","value":"예약 일정을 문자로 안내한다","file":"sample.txt","location":"L2","asOf":"2026-06-01","status":"verified"},
+    {"product":"온길 1.0","key":"개선 계획","value":"알림 화면 개편은 내년 추진 예정이다","file":"sample.txt","location":"L3","asOf":"2026-06-01","status":"planned"},
+    {"product":"*","key":"품질 인증","value":"2025년 12월 31일까지","file":"sample.txt","location":"L4","asOf":"2025-01-01","until":"2025-12-31","status":"verified"}
+  ]
+}

@@ -25,7 +25,8 @@ test('current package has no runtime or MCP settings, based on inventory',async(
   const result=await inspectPluginContents(path.join(repo,'plugins/planning-assistant'));
   assert.deepEqual(result.issues,[]);
   assert.equal(result.bundledRuntime,false);assert.equal(result.mcp,false);
-  assert.equal(result.files.length,71);
+  assert.equal(result.files.length,72);
+  assert.ok(result.files.includes('skills/planning-assistant-workflow/references/company-evidence.md'));
 });
 
 test('nested uppercase executable and disguised files cannot pass',async()=>fixture(async(dir,put)=>{
