@@ -28,6 +28,14 @@ class RevisionTests(unittest.TestCase):
         x["issues"][0]["verified"]=False
         self.assertEqual(review(x)["candidates"],[])
 
+    def test_line_wrapping(self):
+        x=example()
+        x["after"]["표"]="납품\n완료"
+        self.assertEqual(review(x)["issues"][0]["state"],"이전 표현 잔존")
+        x["after"]={"개요":"납품 완료"}
+        x["issues"][0]["new"]="납품  완료"
+        self.assertEqual(review(x)["issues"][0]["state"],"이전 표현 잔존")
+
     def test_confirmed(self):
         self.assertEqual(review(example())["issues"][0]["state"],"수정 대조 완료")
 

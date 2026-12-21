@@ -32,6 +32,10 @@ test('연도·부호·단위 및 복합 금액 대조',()=>{
  const r=reviewStyle({references:['2025년 -10% 1억 2천만원 30명'],draft:'2025년 10% 12000만원 30가구'});
  assert.deepEqual(r.numbers,['2025년','120000000원']);
 });
+test('연도 앞 글머리표와 실제 음수 구분',()=>{
+ const x='- 2023년 조사\n증감률 -10%';
+ assert.deepEqual(reviewStyle({references:[x],draft:x}).numbers,['2023년','-10%']);
+});
 test('빈 입력 거부',()=>{
  assert.throws(()=>reviewStyle({references:[],draft:'초안'}));
 });

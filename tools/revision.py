@@ -8,6 +8,10 @@ def text(value):
     return isinstance(value, str) and bool(value.strip())
 
 
+def compact(value):
+    return "".join(value.split()) if text(value) else ""
+
+
 def check_issues(data):
     before, after = data["before"], data["after"]
     rows = []
@@ -19,11 +23,11 @@ def check_issues(data):
         seen.add(key)
         where = issue["where"]
         old, new = issue["old"], issue.get("new")
-        if not text(where) or not text(old) or not text(before.get(where)) or old not in before[where]:
+        if not text(where) or not text(old) or not text(before.get(where)) or compact(old) not in compact(before[where]):
             state = "원문 위치 확인"
-        elif not text(new) or not text(after.get(where)) or new not in after[where]:
+        elif not text(new) or not text(after.get(where)) or compact(new) not in compact(after[where]):
             state = "수정문 확인"
-        elif old == new or any(old in part.replace(new, "") for part in after.values()):
+        elif compact(old) == compact(new) or any(compact(old) in compact(part).replace(compact(new), "|") for part in after.values()):
             state = "이전 표현 잔존"
         elif not text(issue.get("basis")) or issue.get("verified") is not True:
             state = "근거 재확인"

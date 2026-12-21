@@ -31,6 +31,8 @@ function describe(text) {
 }
 function metrics(text) {
   const values=new Set();
+  // A list hyphen immediately before a calendar year is not a numeric sign.
+  text=text.replace(/^[ \t]*-[ \t]+(?=(?:19|20)\d{2}\s*년)/gmu,'');
   for(const m of text.matchAll(/[+−-]?\s*\d+(?:[.,]\d+)*(?:\s*(?:조|억|천만|백만|십만|만|천|백|십)\s*\d+(?:[.,]\d+)*)*\s*(?:(?:천만|백만|십만|조|억|만|천|백|십)?\s*원|퍼센트(?:\s*포인트)?|%[pP]?|개월|세대|가구|건|개|명|대|년)/gu))
     values.add(normalize(m[0]));
   return values;
