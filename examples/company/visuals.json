@@ -1,0 +1,19 @@
+{
+  "product": "온길 1.0",
+  "images": [
+    {
+      "product": "온길 1.0",
+      "file": "product.png",
+      "kind": "제품 사진",
+      "required": "제품 사진",
+      "section": "1. 제품 개요",
+      "source": "가상 기업 사진대장 1번",
+      "date": "2026-06-01",
+      "caption": "온길 1.0 본체 앞면",
+      "authorized": false,
+      "reuse": false,
+      "privacy": false,
+      "inspected": false
+    }
+  ]
+}

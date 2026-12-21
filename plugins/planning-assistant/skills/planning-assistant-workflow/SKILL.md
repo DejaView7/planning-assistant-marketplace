@@ -44,6 +44,9 @@ HWP·HWPX는 현재 환경에서 원본을 읽을 수 있는지 먼저 확인하
 
 전체 계획서 작성과 수치 수정에는 [사업 기본정보표와 교차 검증](references/research-form-review.md)을 적용한다. 여러 자료를 비교할 때는 [자료별 우선순위와 숫자 대조](references/company-evidence.md)에 따라 부적합 근거를 먼저 제외한다.
 
+## 사진 및 구성도
+사진·화면·도식 요청이나 양식의 이미지 작성란에는 [이미지 자료 확인과 배치](references/research-form-review.md)를 적용한다.
+
 ## 기존 문체 적용
 회사 문체를 요청하거나 참고할 우수 계획서를 지정하면 [문체와 구성 비교](references/persona-document-editor.md)를 적용한다. 현재 과제의 근거로 먼저 작성하고 이전 과제의 수치나 기관명이 섞이지 않았는지 확인한다.
 
