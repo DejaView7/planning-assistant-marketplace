@@ -58,8 +58,13 @@ def fill(path, edits, output):
         text=item['value']
         require(isinstance(text,str) and text.strip() and len(text)<=100 and not re.search(r'[\x00-\x1f]',text), "짧은 단일 행만 허용")
         label=item['labelCell']
-        require(label in cells and label.split('/')[:2]==key.split('/')[:2] and
-                before[label].strip()==item['label'] and item['label'].strip(), "같은 행의 항목명 불일치")
+        axis=item.get('labelAxis','row')
+        require(axis in ('row','above') and label in cells, "항목명 위치 확인")
+        table,row,col=key.split('/')
+        valid=(label.split('/')[:2]==[table,row] if axis=='row'
+               else label==f"{table}/{int(row)-1}/{col}")
+        require(valid and before[label].strip()==item['label'] and item['label'].strip(),
+                "지정한 방향의 항목명 불일치")
         require(c.get('protect','0')=='0' and not before[key].strip(), "보호 또는 기존 값")
         runs=c.findall('./{*}subList/{*}p/{*}run')
         if len(runs)==2:

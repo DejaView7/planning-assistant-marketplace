@@ -38,6 +38,20 @@ class PlanTest(unittest.TestCase):
         with self.assertRaises(FileExistsError):
             fill(self.src,self.edit,self.out)
 
+    def test_above_header(self):
+        with zipfile.ZipFile(self.src) as z:
+            xml=z.read('Contents/section0.xml').decode()
+        row='<p:tr><p:tc><p:subList><p:p><p:run/></p:p></p:subList><p:cellAddr rowAddr="1" colAddr="0"/></p:tc></p:tr>'
+        with zipfile.ZipFile(self.src,'w') as z:
+            z.writestr('Contents/section0.xml',xml.replace('</p:tbl>',row+'</p:tbl>'))
+        item=self.edit['1/0/1']
+        for patch in [{},{'labelAxis':'left'},{'labelAxis':'above','label':'다름'},
+                      {'labelAxis':'above','labelCell':'1/0/2','label':'기타'}]:
+            with self.assertRaises(ValueError):
+                fill(self.src,{'1/1/0':{**item,**patch}},self.out)
+        fill(self.src,{'1/1/0':dict(item,labelAxis='above')},self.out)
+        self.assertEqual(inspect(self.out)['cells']['1/1/0'],'샘플')
+
     def test_blocked(self):
         for k in ['1/0/2','1/0/3']:
             with self.assertRaises(ValueError):

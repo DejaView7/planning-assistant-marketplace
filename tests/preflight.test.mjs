@@ -21,6 +21,16 @@ test('상태 오입력, 단위, 제품, 기간, 권한 검사',()=>{
     assert.equal(evidence(s).candidates.length,0,JSON.stringify(patch));
   }
 });
+test('인접 지표와 계획 범위를 실적 확정값에서 제외한다',()=>{
+  for(const excerpt of ['2025년 납품 10건, 문의 20건','2025년 납품 20건 이상','2025년 납품 약 20건','2025년 납품 20건 검수 전']){
+    const s=sample();
+    s.claims[0].excerpt=excerpt;
+    assert.equal(evidence(s).candidates.length,0,excerpt);
+  }
+  const s=sample();
+  s.claims[0].excerpt='2025년 납품 20건';
+  assert.equal(evidence(s).candidates.length,1);
+});
 test('기간이 같은 상충값은 양측 모두 보류한다',()=>{
   const s=sample();
   s.claims.push({...s.claims[0],field:'납품건수',value:'30건',excerpt:'2025년 납품건수 30건'});

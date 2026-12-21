@@ -84,10 +84,38 @@ def report(data, drafts=None):
     return result
 
 
+def benchmark(previous, current):
+    old, new = report(previous), report(current)
+    if previous['expected'] != current['expected'] or old['runs'] != new['runs']:
+        raise ValueError('동일한 기준과 회차 수 필요')
+    if not old['sessionLabelsChecked'] or not new['sessionLabelsChecked']:
+        raise ValueError('두 버전의 작성 정보 필요')
+    sessions = previous['sessions'] + current['sessions']
+    for field in ('reference', 'draft', 'session'):
+        ids = {r[field].strip() for r in sessions}
+        if len(ids) != (1 if field=='reference' else len(sessions)):
+            raise ValueError('입력 묶음 불일치 또는 회차·초안 재사용')
+    changes=[]
+    for a,b in zip(old['fields'],new['fields']):
+        def counts(row):
+            return dict(missing=len(row['missing']), mismatch=len(row['mismatch']))
+        x,y=counts(a),counts(b)
+        if x!=y:
+            changes.append(dict(field=a['field'],before=x,after=y))
+    delta=new['fixedChecks']['matched']-old['fixedChecks']['matched']
+    return dict(before=old['fixedChecks'], after=new['fixedChecks'], changes=changes,
+                percentagePoints=round(100*delta/new['fixedChecks']['total'],2))
+
+
 if __name__=='__main__':
     cli=argparse.ArgumentParser()
     cli.add_argument('input',type=Path)
     cli.add_argument('--drafts',type=Path,nargs='+')
+    cli.add_argument('--previous',type=Path)
     args=cli.parse_args()
     data=json.loads(args.input.read_text(encoding='utf-8-sig'))
-    print(json.dumps(report(data,args.drafts),indent=2,ensure_ascii=False))
+    result=report(data,args.drafts)
+    if args.previous:
+        previous=json.loads(args.previous.read_text(encoding='utf-8-sig'))
+        result['benchmark']=benchmark(previous,data)
+    print(json.dumps(result,indent=2,ensure_ascii=False))

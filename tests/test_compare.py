@@ -2,7 +2,7 @@ import unittest
 import hashlib
 import tempfile
 from pathlib import Path
-from tools.compare_runs import compare, report
+from tools.compare_runs import benchmark, compare, report
 
 
 class CompareTests(unittest.TestCase):
@@ -45,6 +45,28 @@ class CompareTests(unittest.TestCase):
             data['sessions'][1]['draft']=hashlib.sha256(paths[1].read_bytes()).hexdigest()
             with self.assertRaises(ValueError):
                 report(data,paths)
+
+    def test_versions(self):
+        def trial(prefix):
+            return dict(expected={'한도':'100','세금':'포함'}, runs=[{'한도':'100','세금':'포함'} for _ in range(2)],
+                        sessions=[dict(session=prefix+i,draft=prefix+i,reference='고정') for i in 'AB'])
+        a,b=trial('a'),trial('b')
+        del a['runs'][0]['한도']
+        b['runs'][0]['세금']='별도'
+        change=benchmark(a,b)
+        self.assertEqual(change['percentagePoints'],0)
+        self.assertEqual(len(change['changes']),2)
+        with self.assertRaises(ValueError):
+            benchmark(a,a)
+        for key in ('reference','draft','session'):
+            c=trial('c')
+            for row in c['sessions']:
+                row[key]='다른 자료' if key=='reference' else row[key].replace('c','a')
+            with self.assertRaises(ValueError):
+                benchmark(a,c)
+        b['expected']['한도']='200'
+        with self.assertRaises(ValueError):
+            benchmark(a,b)
 
     def test_identical(self):
         self.assertTrue(compare({'단위':'건'},[{'단위':'건'}]*3)['allCorrect'])

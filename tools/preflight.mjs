@@ -31,7 +31,16 @@ export function evidence({company,product,asOf,claims=[]}) {
     if(text(c.excerpt)&&text(c.value)){
       if(text(c.field)&&text(c.period)&&(!key(c.excerpt).includes(key(c.field))||!key(c.excerpt).includes(key(c.period))))
         hold.push('지표 또는 기간 문맥 확인');
-      if(!sourceContains(key(c.excerpt),key(c.value))) hold.push('원문 값 또는 단위');
+      const excerpt=key(c.excerpt), value=key(c.value);
+      if(!sourceContains(excerpt,value)) hold.push('원문 값 또는 단위');
+      if(text(c.period)&&text(c.field)&&/\d/u.test(value)){
+        // A matching substring may belong to a neighbouring column or another year.
+        const body=excerpt.replace(key(c.period),' ').replace(key(c.field),' ');
+        if(!sourceContains(body,value)||/\d/u.test(body.replace(value,' ')))
+          hold.push('여러 수치 또는 기간 혼재');
+        if(/미납품|미검수|검수 전|미확인|반품|불발|이상|이하|미만|초과|약\s*\d|[~∼]/u.test(body))
+          hold.push('실적 확정값 재확인');
+      }
       if(/예정|계획|목표|예상|전망|추정|미확정|취소|미완료|가정|협의 중|검토 중|잠정|미달/u.test(c.excerpt))
         hold.push('실적 문맥 재확인');
     }
