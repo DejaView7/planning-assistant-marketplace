@@ -1,4 +1,5 @@
 import tempfile
+import json
 import unittest
 import zipfile
 from pathlib import Path
@@ -6,7 +7,7 @@ from pathlib import Path
 from lxml import etree as et
 from PIL import Image
 
-from tools.hwpx_figure import HP, PACKAGE, place
+from tools.hwpx_figure import HP, PACKAGE, place, place_reviewed
 from tools.plan_files import fill, hwpx, value
 
 
@@ -33,6 +34,33 @@ class FigureTest(unittest.TestCase):
 
     def put(self):
         return place(self.src,self.png,self.out,'1/0/1','그림','사용 순서')
+
+    def test_reviewed_photo(self):
+        self.source()
+        file = self.png.with_suffix('.jpg')
+        exif = Image.Exif()
+        exif[274] = 6
+        exif[315] = 'private'
+        Image.new('RGB',(120,60),'blue').save(file,exif=exif)
+        manifest = self.src.with_suffix('.json')
+        item = dict(file=file.name, product='A', section='개요', kind='제품 사진',
+                    required='제품 사진', date='2026-01-01', source='목록', caption='전면',
+                    authorized=True, reuse=True, privacy=True, inspected=True)
+
+        def insert(items, kind='제품 사진'):
+            manifest.write_text(json.dumps(dict(product='A', images=items)), encoding='utf8')
+            return place_reviewed(self.src,manifest,self.out,'개요',kind,'1/0/1','그림')
+
+        with self.assertRaises(ValueError):
+            insert([dict(item,reuse=False)])
+        with self.assertRaises(ValueError):
+            insert([item],'개념도')
+        with self.assertRaises(ValueError):
+            insert([item,dict(item,file=self.png.name)])
+        insert([item])
+        with zipfile.ZipFile(self.out) as z, z.open('BinData/image3.png') as stream, Image.open(stream) as im:
+            self.assertEqual(im.size,(60,120))
+            self.assertFalse(im.getexif())
 
     def test_roundtrip(self):
         self.source()

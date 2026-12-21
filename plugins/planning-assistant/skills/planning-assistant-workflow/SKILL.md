@@ -28,6 +28,9 @@ description: 사용자가 자비스 또는 Jarvis를 부르며 사업기획 업�
 - [자료 조사와 양식 대응](references/research-form-review.md): 기본정보, 공식 자료·이미지, 공용 자료와 서식별 누락을 점검한다.
 - [사업문서 최종 편집자](references/persona-document-editor.md): 최종 문장·양식·가독성 및 PDF를 점검한다.
 
+## 공고와 기업 자료로 작성할 때
+[기업별 자료 활용](references/company-evidence.md)의 실적 판정과 [신청 조건 및 제안 대조](references/research-form-review.md)를 먼저 적용한다. 초안 첫 검토에서 접수 가능 시점, 확인이 필요한 요건, 실적에서 제외한 자료를 간단히 정리한다. 모의 작성이나 보완 작업은 계속한다. 직원이 파일과 목적을 제공하면 별도 입력 양식이나 개발 도구를 요구하지 않는다.
+
 ## 기업별 자료 활용
 기업·제품 자료로 작성하거나 기존 자료를 재사용할 때 [기업별 자료 활용](references/company-evidence.md)을 적용한다. 작성 주체와 제품 버전, 기준일을 먼저 맞추고 출처 및 보류 사유를 남긴다.
 

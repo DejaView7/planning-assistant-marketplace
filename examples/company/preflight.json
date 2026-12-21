@@ -1,0 +1,75 @@
+{
+  "company": "예시기업",
+  "product": "알림판 1",
+  "asOf": "2026-04-30",
+  "claims": [
+    {
+      "company": "예시기업",
+      "product": "알림판 1",
+      "period": "2025년",
+      "field": "납품",
+      "value": "20건",
+      "source": "가상 검수대장",
+      "location": "3쪽",
+      "excerpt": "2025년 납품 20건",
+      "section": "사업화",
+      "date": "2026-01-10",
+      "authorized": true,
+      "checked": true,
+      "status": "실적",
+      "kind": "검수완료"
+    },
+    {
+      "company": "예시기업",
+      "product": "알림판 1",
+      "period": "2026년",
+      "field": "납품",
+      "value": "40건",
+      "source": "가상 검수대장",
+      "location": "3쪽",
+      "excerpt": "2026년 납품 목표 40건",
+      "section": "사업화",
+      "date": "2026-04-01",
+      "authorized": true,
+      "checked": true,
+      "status": "목표",
+      "kind": "사업계획서"
+    }
+  ],
+  "application": {
+    "at": "2026-04-30T10:00:00+09:00",
+    "deadline": "2026-04-30T18:00:00+09:00",
+    "notice": "가상 공고 1쪽",
+    "complete": true,
+    "requirements": [
+      {
+        "label": "소재지",
+        "location": "공고 2쪽",
+        "any": [
+          {
+            "name": "본사",
+            "met": false,
+            "checked": true,
+            "basis": "등록증"
+          },
+          {
+            "name": "주사업장",
+            "met": null
+          }
+        ]
+      }
+    ]
+  },
+  "proposals": [
+    {
+      "section": "사업화",
+      "claim": 1,
+      "problem": "교육시간이 길다는 가설",
+      "baseline": "구두 안내",
+      "change": "그림 안내판 병행",
+      "metric": "설치 1건당 설명 시간(분)",
+      "method": "두 방식의 시작부터 종료까지 같은 기준으로 기록",
+      "decision": "목표 2분 단축 미달 시 순서 재검토"
+    }
+  ]
+}

@@ -1,15 +1,21 @@
 """Insert one approved PNG into an explicitly matched HWPX placeholder."""
 import argparse
+import hashlib
+import tempfile
+from urllib.parse import urlparse
+from urllib.request import url2pathname
 import io
 import zipfile
 from pathlib import Path
 
 from lxml import etree as et
-from PIL import Image
+from PIL import Image, ImageOps
 
 if __package__:
+    from .visuals import evaluate
     from .plan_files import hwpx, value, require, LIMIT
 else:
+    from visuals import evaluate
     from plan_files import hwpx, value, require, LIMIT
 
 CORE = 'http://www.hancom.co.kr/hwpml/2011/core'
@@ -128,11 +134,38 @@ def place(src, image, output, key, expected, caption):
     return dict(cell=key, compared=len(after), layoutVerified=False)
 
 
+def place_reviewed(src, manifest, output, section, kind, key, expected):
+    candidates = [row for row in evaluate(manifest) if not row['hold']
+                  and row['section']==section and row['kind']==kind]
+    require(len(candidates)==1, '해당 위치와 종류에 승인된 그림 한 개 필요')
+    row = candidates[0]
+    uri = urlparse(row['uri'])
+    require(uri.scheme=='file' and not uri.netloc, '로컬 파일만 지원')
+    raw = Path(url2pathname(uri.path)).read_bytes()
+    require(hashlib.sha256(raw).hexdigest()==row['digest'], '그림 변경')
+    with tempfile.TemporaryDirectory() as folder:
+        image = Path(folder)/'copy.png'
+        with Image.open(io.BytesIO(raw)) as im:
+            require(im.width*im.height<=16000000, '원본 크기 확인')
+            clean = ImageOps.exif_transpose(im).convert('RGBA')
+            clean.info.clear()
+            clean.save(image)
+        return place(src, image, output, key, expected, row['caption'])
+
+
 if __name__=='__main__':
     cli = argparse.ArgumentParser(description=__doc__)
     for arg in ('source','image','output'):
         cli.add_argument(arg,type=Path)
-    for arg in ('cell','expected','caption'):
+    cli.add_argument('--section')
+    cli.add_argument('--kind')
+    cli.add_argument('--caption')
+    for arg in ('cell','expected'):
         cli.add_argument('--'+arg,required=True)
     a = cli.parse_args()
-    print(place(a.source,a.image,a.output,a.cell,a.expected,a.caption))
+    if a.section and a.kind and not a.caption:
+        print(place_reviewed(a.source,a.image,a.output,a.section,a.kind,a.cell,a.expected))
+    elif a.caption and not (a.section or a.kind):
+        print(place(a.source,a.image,a.output,a.cell,a.expected,a.caption))
+    else:
+        cli.error('그림 목록은 --section 및 --kind, 직접 지정은 --caption 사용')

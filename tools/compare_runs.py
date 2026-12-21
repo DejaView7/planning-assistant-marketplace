@@ -22,9 +22,32 @@ def compare(expected, runs):
     return dict(runs=len(runs),fields=results,allCorrect=all(r['correct'] for r in results))
 
 
+def report(data):
+    result = compare(data['expected'], data['runs'])
+    meta = data.get('sessions')
+    if meta is not None:
+        if (not isinstance(meta, list) or len(meta) != result['runs']
+                or any(not isinstance(m, dict) for m in meta)):
+            raise ValueError('회차별 작성 정보 확인')
+        for key in ('session', 'draft', 'reference'):
+            values = [m.get(key) for m in meta]
+            if any(not isinstance(v, str) or not v.strip() for v in values):
+                raise ValueError('작성 회차·초안·원문 식별자 필요')
+            unique = {v.strip() for v in values}
+            if len(unique) != (1 if key=='reference' else len(meta)):
+                raise ValueError('동일 원문과 서로 다른 작성 회차·초안 필요')
+    result['sessionLabelsChecked'] = meta is not None
+    result['perRun'] = [
+        dict(run=i, total=len(result['fields']),
+             missing=[f['field'] for f in result['fields'] if i in f['missing']],
+             mismatch=[f['field'] for f in result['fields'] if i in f['mismatch']])
+        for i in range(1, result['runs']+1)]
+    return result
+
+
 if __name__=='__main__':
     cli=argparse.ArgumentParser()
     cli.add_argument('input',type=Path)
     args=cli.parse_args()
     data=json.loads(args.input.read_text(encoding='utf-8-sig'))
-    print(json.dumps(compare(data['expected'],data['runs']),indent=2,ensure_ascii=False))
+    print(json.dumps(report(data),indent=2,ensure_ascii=False))
