@@ -90,3 +90,15 @@ test('동일 금액과 납품 별칭의 상충을 원문을 유지하며 구분'
  assert.deepEqual(get().review.map(r=>r.reason),['근거 상충','근거 상충']);
  assert.equal(get('a','제품 1','2026-12-16','100백만원').evidence.length,2);
 });
+test('복합 금액·한글 단위는 원문 전체로만 등록하고 같은 금액은 상충하지 않음',t=>{
+ const {save,file,get}=setup(t);
+ writeFileSync(file,'총액 1억 2천만원\n증가율 10퍼센트\n대상 1,000세대\n총액 12,000만원');
+ for(const [location,value] of [['L1','2천만원'],['L2','10'],['L3','1,000']]){
+   assert.throws(()=>save([{location,value}]),/원문/);
+ }
+ save([{key:'총액',value:'1억 2천만원'},{key:'총액',location:'L4',value:'12,000만원'},
+   {key:'증가율',location:'L2',value:'10퍼센트'},{key:'대상',location:'L3',value:'1,000세대'}]);
+ assert.equal(get().review.length,0);
+ assert.equal(get('a','제품 1','2026-12-16','120000000원').evidence.length,2);
+ assert.equal(get('a','제품 1','2026-12-16','10%').evidence.length,1);
+});

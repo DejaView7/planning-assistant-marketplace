@@ -15,10 +15,22 @@ export function rank(candidates) {
     if(!Array.isArray(c.levels)||c.levels.length!==weights.length||!c.levels.every(v=>[0,1,2].includes(v))) missing.push('평가근거');
     if(missing.length) {held.push({id:c.id,missing});continue;}
     const score=c.levels.reduce((a,v,i)=>a+v*weights[i]/2,0);
-    eligible.push({id:c.id,location:c.location,score,levels:c.levels});
+    const id=c.id.trim().normalize('NFC');
+    if(score===0) {held.push({id,missing:['0점']});continue;}
+    eligible.push({id,location:c.location.trim(),score,levels:c.levels});
   }
-  eligible.sort((a,b)=>b.score-a.score || b.levels[2]-a.levels[2] || a.id.localeCompare(b.id));
-  return {eligible,held};
+  eligible.sort((a,b)=>b.score-a.score || b.levels[2]-a.levels[2] || a.id.localeCompare(b.id)
+    || a.location.localeCompare(b.location));
+  const seen=new Set();
+  const unique=eligible.filter(c=>{
+    if(seen.has(c.id)) {
+      held.push({id:c.id,location:c.location,missing:['중복 자료']});
+      return false;
+    }
+    seen.add(c.id);
+    return true;
+  });
+  return {eligible:unique,held};
 }
 
 export function crossCheck({baseline={},sections=[],budgetParts=['지원금','자부담']}) {
@@ -53,7 +65,12 @@ export function crossCheck({baseline={},sections=[],budgetParts=['지원금','�
     if(total!==sum) add('총사업비','재원 합계 불일치',where,total+'원',sum+'원');
   }
   budget('기본정보표',Object.fromEntries(Object.entries(baseline).map(([k,v])=>[k,v?.value])));
-  for(const {where,values} of sections) if(budgetParts.some(k=>Object.hasOwn(values,k))) budget(where,values);
+  for(const {where,values,budgetScope='auto'} of sections) {
+    if(!['auto','full','partial'].includes(budgetScope)) throw Error('budgetScope 값을 확인하세요.');
+    const complete=['총사업비',...budgetParts].every(k=>Object.hasOwn(values,k));
+    // Never skip a contradictory sum if all amounts were actually supplied.
+    if(budgetScope==='full' || complete) budget(where,values);
+  }
   return issues;
 }
 
