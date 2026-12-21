@@ -2,6 +2,7 @@
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
+import {noticeCheck} from './notice.mjs';
 import {claimKey, normalize, sourceContains} from './values.mjs';
 
 const text = s => typeof s==='string' && !!s.trim();
@@ -80,7 +81,16 @@ export function preflight(data){
       missing.push('실적 근거 미연결');
     return {section:p.section,missing};
   });
-  return {cutoff,facts,application:eligibility(data.application??{}),coverage};
+  const application=eligibility(data.application??{});
+  const result={cutoff,facts,application,coverage};
+  if(Object.hasOwn(data,'noticeRules')){
+    result.notice=noticeCheck(data.noticeRules);
+    application.review.push(...result.notice.review);
+    application.stop.push(...result.notice.stop);
+    if(application.stop.length) application.status='접수 보류';
+    else if(application.review.length) application.status='추가 확인';
+  }
+  return result;
 }
 
 if(process.argv[1] && import.meta.url===pathToFileURL(resolve(process.argv[1])).href){

@@ -1,5 +1,7 @@
 """Compare human-checked fields from repeated drafts against a fixed reference."""
 import argparse
+import hashlib
+import unicodedata
 import json
 from pathlib import Path
 
@@ -22,7 +24,39 @@ def compare(expected, runs):
     return dict(runs=len(runs),fields=results,allCorrect=all(r['correct'] for r in results))
 
 
-def report(data):
+def review_drafts(paths, sessions, rubric):
+    if not sessions or len(paths)!=len(sessions):
+        raise ValueError('초안과 작성 회차 수 확인')
+    if not isinstance(rubric,dict) or not rubric:
+        raise ValueError('심사항목별 회차 근거 필요')
+    texts = []
+    for path, meta in zip(paths,sessions):
+        if path.suffix.lower() not in ('.txt','.md'):
+            raise ValueError('텍스트 초안만 지원')
+        raw=path.read_bytes()
+        if hashlib.sha256(raw).hexdigest()!=meta['draft']:
+            raise ValueError('초안 변경 또는 회차 순서 확인')
+        text=''.join(unicodedata.normalize('NFC',raw.decode('utf-8-sig')).split())
+        if not text or text in texts:
+            raise ValueError('빈 문서 또는 본문 중복')
+        texts.append(text)
+    results=[]
+    for criterion,rows in rubric.items():
+        if not criterion.strip() or not isinstance(rows,list) or len(rows)!=len(texts):
+            raise ValueError('심사항목과 회차별 근거 수 확인')
+        for i,(row,body) in enumerate(zip(rows,texts),1):
+            if not isinstance(row,dict):
+                raise ValueError('평가 메모 형식 확인')
+            quote=row.get('quote')
+            excerpt=''.join(unicodedata.normalize('NFC',quote).split()) if isinstance(quote,str) else ''
+            note=row.get('note')
+            found=bool(excerpt and excerpt in body)
+            results.append(dict(criterion=criterion,run=i,found=found,
+                                documented=found and isinstance(note,str) and bool(note.strip())))
+    return results
+
+
+def report(data, drafts=None):
     result = compare(data['expected'], data['runs'])
     meta = data.get('sessions')
     if meta is not None:
@@ -36,6 +70,11 @@ def report(data):
             unique = {v.strip() for v in values}
             if len(unique) != (1 if key=='reference' else len(meta)):
                 raise ValueError('동일 원문과 서로 다른 작성 회차·초안 필요')
+    if drafts is not None:
+        result['reviewEvidence']=review_drafts(drafts,meta,data.get('rubric'))
+    errors=sum(len(f['missing'])+len(f['mismatch']) for f in result['fields'])
+    total=result['runs']*len(result['fields'])
+    result['fixedChecks']={'matched':total-errors,'total':total}
     result['sessionLabelsChecked'] = meta is not None
     result['perRun'] = [
         dict(run=i, total=len(result['fields']),
@@ -48,6 +87,7 @@ def report(data):
 if __name__=='__main__':
     cli=argparse.ArgumentParser()
     cli.add_argument('input',type=Path)
+    cli.add_argument('--drafts',type=Path,nargs='+')
     args=cli.parse_args()
     data=json.loads(args.input.read_text(encoding='utf-8-sig'))
-    print(json.dumps(report(data),indent=2,ensure_ascii=False))
+    print(json.dumps(report(data,args.drafts),indent=2,ensure_ascii=False))
