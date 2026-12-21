@@ -53,7 +53,16 @@ def quality(items):
 
 
 def review(data):
-    return {"issues": check_issues(data), "quality": quality(data.get("ratings", {})),
+    rows = check_issues(data)
+    checked = {r["id"] for r in rows if r["state"] == "수정 대조 완료"}
+    rules = []
+    for entry in data.get("feedback", []):
+        if (entry.get("id") in checked and entry.get("approved") is True
+                and text(data.get("scope")) and entry.get("scope") == data["scope"]
+                and entry.get("category") in ("문체", "구성", "검토")
+                and entry.get("superseded", False) is False and text(entry.get("rule"))):
+            rules.append({"id":entry["id"], "rule":entry["rule"]})
+    return {"issues": rows, "candidates": rules, "quality": quality(data.get("ratings", {})),
             "critical": data.get("critical", [])}
 
 
