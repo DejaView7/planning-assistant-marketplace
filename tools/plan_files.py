@@ -62,6 +62,13 @@ def fill(path, edits, output):
                 before[label].strip()==item['label'] and item['label'].strip(), "같은 행의 항목명 불일치")
         require(c.get('protect','0')=='0' and not before[key].strip(), "보호 또는 기존 값")
         runs=c.findall('./{*}subList/{*}p/{*}run')
+        if len(runs)==2:
+            # Some forms put column layout in a separate run. Preserve it verbatim.
+            ns = '{http://www.hancom.co.kr/hwpml/2011/paragraph}'
+            ctrl = runs[0].find(ns+'ctrl')
+            if (len(runs[0])==1 and ctrl is not None and len(ctrl)==1
+                    and ctrl[0].tag==ns+'colPr' and not len(ctrl[0])):
+                runs = runs[1:]
         require(len(runs)==1 and len(c.findall('./{*}subList/{*}p'))==1, "복합 셀")
         run=runs[0]
         require(len(run)==0 or (len(run)==1 and et.QName(run[0]).localname=='t' and not len(run[0])), "개체가 있는 셀")
