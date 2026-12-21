@@ -1,5 +1,5 @@
 import unittest
-from tools.revision import review
+from tools.revision import review, quality
 
 
 def example():
@@ -8,6 +8,16 @@ def example():
 
 
 class RevisionTests(unittest.TestCase):
+    def test_unknown_excluded(self):
+        x=quality({"공고 대응":{"state":"일부","basis":"3쪽"},"양식":{"state":"충족"}})
+        self.assertEqual((x["earned"],x["covered"]),(7.5,15))
+        self.assertIsNone(quality({})["earned"])
+
+    def test_critical(self):
+        x=example()
+        x["critical"]=["예산 오류"]
+        self.assertEqual(review(x)["critical"],["예산 오류"])
+
     def test_confirmed(self):
         self.assertEqual(review(example())["issues"][0]["state"],"수정 대조 완료")
 

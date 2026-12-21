@@ -33,8 +33,28 @@ def check_issues(data):
     return rows
 
 
+WEIGHTS = {"공고 대응":15, "양식":10, "논리":20, "기업 맞춤":15, "사실과 근거":15,
+           "실행 가능성":10, "가독성":10, "시각자료":5}
+
+
+def quality(items):
+    earned = covered = 0
+    excluded = []
+    factors = {"충족":1, "일부":0.5, "미충족":0}
+    for key, weight in WEIGHTS.items():
+        entry = items.get(key, {})
+        state = entry.get("state")
+        if state not in factors or not text(entry.get("basis")):
+            excluded.append(key)
+            continue
+        earned += weight * factors[state]
+        covered += weight
+    return dict(earned=earned if covered else None, covered=covered, excluded=excluded)
+
+
 def review(data):
-    return {"issues": check_issues(data)}
+    return {"issues": check_issues(data), "quality": quality(data.get("ratings", {})),
+            "critical": data.get("critical", [])}
 
 
 if __name__ == "__main__":
