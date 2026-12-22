@@ -76,6 +76,24 @@ class PlanTest(unittest.TestCase):
         with zipfile.ZipFile(self.out) as z:
             self.assertIn('charPrIDRef="7"><p:t>샘플',z.read('Contents/section0.xml').decode())
 
+    def test_exact_header_replacement(self):
+        import hashlib
+        with zipfile.ZipFile(self.src) as z:
+            text=z.read('Contents/section0.xml').decode()
+        row='<p:tr><p:tc><p:subList><p:p><p:run><p:t>예시</p:t></p:run></p:p></p:subList><p:cellAddr rowAddr="2" colAddr="0"/></p:tc></p:tr>'
+        with zipfile.ZipFile(self.src,'w') as z:
+            z.writestr('Contents/section0.xml',text.replace('</p:tbl>',row+'</p:tbl>'))
+        item=dict(self.edit['1/0/1'],labelAxis='header',expected='예시',
+                  sourceSha256=hashlib.sha256(self.src.read_bytes()).hexdigest())
+        for bad in [dict(sourceSha256=''),dict(expected='다름'),dict(label='다름'),
+                    dict(labelCell='1/0/2',label='기타'),dict(labelAxis='above')]:
+            with self.assertRaises(ValueError):
+                fill(self.src,{'1/2/0':{**item,**bad}},self.out)
+        self.assertFalse(self.out.exists())
+        fill(self.src,{'1/2/0':item},self.out)
+        self.assertEqual(inspect(self.out)['cells']['1/2/0'],'샘플')
+        self.assertEqual(inspect(self.src)['cells']['1/2/0'],'예시')
+
     def test_blocked(self):
         for k in ['1/0/2','1/0/3']:
             with self.assertRaises(ValueError):

@@ -7,6 +7,11 @@ const root=fileURLToPath(new URL("../",import.meta.url)),plugin=path.join(root,"
 const skillDir=path.join(plugin,"skills/planning-assistant-workflow"),refDir=path.join(skillDir,"references");
 const readJSON=async p=>JSON.parse(await readFile(p,"utf8"));
 
+const skillText=await readFile(path.join(skillDir,'SKILL.md'),'utf8');
+assert.doesNotMatch(skillText,/^#+ .*\\n/mu,'제목의 잘못된 줄바꿈');
+for(const title of ['기업 근거를 활용한 집필','기업별 자료 활용']){
+ assert.ok(skillText.split(/\r?\n/u).includes('## '+title),title);
+}
 const inventory=await inspectPluginContents(plugin);
 assert.deepEqual(inventory.issues,[],"지침 전용 배포 정책 위반");
 
