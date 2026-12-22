@@ -22,6 +22,13 @@ test('중복 원본을 제외하고 표·제목·작성 안내는 문장 통계�
  assert.equal(r.profiles.length,1);assert.equal(r.profiles[0].sentences,1);
  assert.deepEqual(r.flags,[]);
 });
+test('일치하는 참조 목차만 순서와 누락을 대조한다',()=>{
+ const refs=['# 1. 기존기관\n## 2. 내용\n## 3. 일정','# 기존기관\n## 내용\n## 일정'];
+ const result=reviewStyle({references:refs,draft:'# 일정\n## 내용'});
+ assert.deepEqual(result.structure,{comparable:true,positions:[0,2,1],missing:[1],reordered:true});
+ assert.ok(!JSON.stringify(result).includes('기존기관'));
+ assert.equal(reviewStyle({references:[...refs,'# 기타'],draft:'제안'}).structure.comparable,false);
+});
 test('새 사업의 예정 상태와 자체 수치는 경고에서 제외',()=>{
  const x=input();
  x.draft='○ 새 지역의 30가구에 설치할 예정임.';

@@ -74,6 +74,15 @@ def fill(path, edits, output):
             if (len(runs[0])==1 and ctrl is not None and len(ctrl)==1
                     and ctrl[0].tag==ns+'colPr' and not len(ctrl[0])):
                 runs = runs[1:]
+        if len(runs)>1 and 'runIndex' in item:
+            index=item['runIndex']
+            require(type(index) is int and 0<=index<len(runs), "텍스트 구간 번호 확인")
+            require(all(len(r)==0 or (len(r)==1 and et.QName(r[0]).localname=='t'
+                        and not len(r[0]) and not r[0].text) for r in runs),
+                    "완전히 비어 있는 텍스트 구간만 지원")
+            runs=[runs[index]]
+        elif 'runIndex' in item:
+            require(type(item['runIndex']) is int and item['runIndex']==0, "텍스트 구간 번호 확인")
         require(len(runs)==1 and len(c.findall('./{*}subList/{*}p'))==1, "복합 셀")
         run=runs[0]
         require(len(run)==0 or (len(run)==1 and et.QName(run[0]).localname=='t' and not len(run[0])), "개체가 있는 셀")

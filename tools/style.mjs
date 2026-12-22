@@ -44,6 +44,20 @@ export function reviewStyle({references,draft,approved='',legacyTerms=[]}) {
   const docs=[...new Set(references.map(clean))];
   const profiles=docs.map(describe);
   const current=describe(clean(draft));
+  // Report positions, not heading text that may include previous customers.
+  const headings=text=>text.split(/\r?\n/u).flatMap(line=>{
+    const m=/^#{1,6}\s+(.+)$/u.exec(line.trim());
+    return m?[m[1].replace(/^\d+(?:\.\d+)*[.)]?\s+/u,'').trim()]:[];
+  });
+  const outlines=docs.map(headings), actual=headings(clean(draft));
+  const shared=outlines[0].length>1 &&
+    outlines.every(o=>o.length===outlines[0].length&&o.every((v,i)=>v===outlines[0][i])) &&
+    new Set(outlines[0]).size===outlines[0].length;
+  const positions=shared?outlines[0].map(h=>actual.indexOf(h)+1):[];
+  const present=positions.filter(Boolean);
+  const structure={comparable:shared,positions,
+    missing:positions.flatMap((pos,i)=>pos?[]:[i+1]),
+    reordered:present.some((p,i)=>i>0&&p<present[i-1])};
   const prior=docs.join('\n');
   const flags=[];
   for(const field of ['ending','bullet']) {
@@ -55,7 +69,7 @@ export function reviewStyle({references,draft,approved='',legacyTerms=[]}) {
   const numbers=[...metrics(clean(draft))].filter(v=>before.has(v)&&!allowed.has(v));
   const terms=[...new Set(legacyTerms.map(clean))].filter(v=>prior.includes(v)&&clean(draft).includes(v));
   const sharedWithApproved=[...metrics(clean(draft))].filter(v=>before.has(v)&&allowed.has(v));
-  return {profiles,current,flags,numbers,terms,sharedWithApproved};
+  return {profiles,current,structure,flags,numbers,terms,sharedWithApproved};
 }
 if(process.argv[1] && import.meta.url===pathToFileURL(resolve(process.argv[1])).href) {
   const data=JSON.parse(readFileSync(process.argv[2],'utf8').replace(/^\uFEFF/u,''));

@@ -1,0 +1,70 @@
+{
+  "company": "예시기업",
+  "asOf": "2026-04-01",
+  "claims": [
+    {
+      "id": "C1",
+      "section": "기업현황",
+      "scope": "제품 A 1.0",
+      "type": "출원 공개",
+      "candidates": [
+        {
+          "id": "D1",
+          "company": "예시기업",
+          "target": "제품 A 1.0",
+          "location": "2쪽",
+          "date": "2026-02-01",
+          "kind": "공개공보",
+          "form": "요약",
+          "excerpt": "제품 A 기술 출원 공개",
+          "value": "출원 공개",
+          "authorized": true,
+          "read": true,
+          "entity": true,
+          "scope": true,
+          "valid": true,
+          "consistent": true,
+          "levels": [
+            2,
+            2,
+            1,
+            1,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "id": "C2",
+      "section": "기업현황",
+      "scope": "제품 A 1.0",
+      "type": "특허 등록",
+      "candidates": [
+        {
+          "id": "D1",
+          "company": "예시기업",
+          "target": "제품 A 1.0",
+          "location": "2쪽",
+          "date": "2026-02-01",
+          "kind": "공개공보",
+          "form": "요약",
+          "excerpt": "제품 A 기술 출원 공개",
+          "value": "출원 공개",
+          "authorized": true,
+          "read": true,
+          "entity": true,
+          "scope": true,
+          "valid": true,
+          "consistent": true,
+          "levels": [
+            2,
+            2,
+            1,
+            1,
+            2
+          ]
+        }
+      ]
+    }
+  ]
+}

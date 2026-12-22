@@ -52,6 +52,30 @@ class PlanTest(unittest.TestCase):
         fill(self.src,{'1/1/0':dict(item,labelAxis='above')},self.out)
         self.assertEqual(inspect(self.out)['cells']['1/1/0'],'샘플')
 
+    def test_empty_styled_runs(self):
+        with zipfile.ZipFile(self.src) as z:
+            text=z.read('Contents/section0.xml').decode()
+        def fixture(extra):
+            xml=text.replace('<p:t></p:t>',extra+'</p:run><p:run charPrIDRef="7"><p:t/>')
+            with zipfile.ZipFile(self.src,'w') as z:
+                z.writestr('Contents/section0.xml',xml)
+        item=self.edit['1/0/1']
+        fixture('<p:t/>')
+        with self.assertRaises(ValueError):
+            fill(self.src,self.edit,self.out)
+        for index in (-1,2,True):
+            item['runIndex']=index
+            with self.assertRaises(ValueError):
+                fill(self.src,self.edit,self.out)
+        item['runIndex']=1
+        fixture('<p:pic/>')
+        with self.assertRaises(ValueError):
+            fill(self.src,self.edit,self.out)
+        fixture('<p:t/>')
+        fill(self.src,self.edit,self.out)
+        with zipfile.ZipFile(self.out) as z:
+            self.assertIn('charPrIDRef="7"><p:t>샘플',z.read('Contents/section0.xml').decode())
+
     def test_blocked(self):
         for k in ['1/0/2','1/0/3']:
             with self.assertRaises(ValueError):
